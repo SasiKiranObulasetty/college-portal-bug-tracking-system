@@ -1,0 +1,16 @@
+services:
+  bug-tracker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      BUG_TRACKER_DB_PATH: /app/data/bug_tracker.db
+      SEED_DEMO_DATA: "true"
+    volumes:
+      - bug_tracker_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bug_tracker_data:

@@ -1,0 +1,245 @@
+{
+  "users": [
+    {
+      "id": "usr-reporter-01",
+      "username": "student_reporter",
+      "display_name": "Alex Rivera (Student)",
+      "role": "reporter",
+      "specialty_module": null
+    },
+    {
+      "id": "usr-reporter-02",
+      "username": "qa_tester_01",
+      "display_name": "Maya Chen (Manual QA)",
+      "role": "reporter",
+      "specialty_module": null
+    },
+    {
+      "id": "usr-dev-01",
+      "username": "dev_core_portal",
+      "display_name": "Jordan Patel (Backend Dev)",
+      "role": "developer",
+      "specialty_module": "Course Registration"
+    },
+    {
+      "id": "usr-dev-02",
+      "username": "dev_auth_billing",
+      "display_name": "Samira Brooks (Fullstack Dev)",
+      "role": "developer",
+      "specialty_module": "Fee & Billing"
+    },
+    {
+      "id": "usr-dev-03",
+      "username": "dev_lms_exams",
+      "display_name": "Liam O'Connor (Platform Dev)",
+      "role": "developer",
+      "specialty_module": "LMS & Assignments"
+    },
+    {
+      "id": "usr-qa-lead-01",
+      "username": "qa_lead_main",
+      "display_name": "Priya Nair (QA Lead)",
+      "role": "qa_lead",
+      "specialty_module": "All"
+    }
+  ],
+  "module_baselines": [
+    {
+      "module": "Admissions",
+      "kloc": 14.5,
+      "default_assignee_id": "usr-dev-01"
+    },
+    {
+      "module": "Course Registration",
+      "kloc": 18.2,
+      "default_assignee_id": "usr-dev-01"
+    },
+    {
+      "module": "LMS & Assignments",
+      "kloc": 22.0,
+      "default_assignee_id": "usr-dev-03"
+    },
+    {
+      "module": "Gradebook & Exams",
+      "kloc": 16.0,
+      "default_assignee_id": "usr-dev-03"
+    },
+    {
+      "module": "Fee & Billing",
+      "kloc": 12.8,
+      "default_assignee_id": "usr-dev-02"
+    },
+    {
+      "module": "Auth & SSO",
+      "kloc": 9.4,
+      "default_assignee_id": "usr-dev-02"
+    },
+    {
+      "module": "Hostel & Transport",
+      "kloc": 10.5,
+      "default_assignee_id": "usr-dev-01"
+    },
+    {
+      "module": "Library Portal",
+      "kloc": 8.6,
+      "default_assignee_id": "usr-dev-03"
+    }
+  ],
+  "bugs": [
+    {
+      "title": "SSO redirect loop after password expiry reset",
+      "module": "Auth & SSO",
+      "severity": "Critical",
+      "priority": "P0",
+      "status": "In Progress",
+      "reporter_id": "usr-reporter-01",
+      "assignee_id": "usr-dev-02",
+      "steps_to_reproduce": "1. Log in with an expired student password.\n2. Complete the forced password reset form.\n3. Click 'Continue to Student Dashboard'.",
+      "expected_result": "User is redirected once to /dashboard with an active session cookie.",
+      "actual_result": "Browser loops infinitely between /sso/callback and /auth/reset-complete with HTTP 302.",
+      "environment": "Chrome 131 / Windows 11",
+      "screenshot_metadata": {
+        "filename": "sso_loop_network_har.png",
+        "mime_type": "image/png",
+        "size_kb": 412,
+        "width": 1920,
+        "height": 1080,
+        "caption": "DevTools network tab showing repeated 302 redirects"
+      },
+      "age_hours": 10,
+      "triaged_after_hours": 0.5,
+      "reopen_count": 0
+    },
+    {
+      "title": "Double tuition fee deduction when clicking Pay Now twice",
+      "module": "Fee & Billing",
+      "severity": "Critical",
+      "priority": "P0",
+      "status": "Ready for QA",
+      "reporter_id": "usr-reporter-02",
+      "assignee_id": "usr-dev-02",
+      "steps_to_reproduce": "1. Open Semester Fee Invoice.\n2. Enter test card details.\n3. Double-click 'Pay Now' within 300ms.",
+      "expected_result": "Button disables on first click and idempotency key prevents duplicate charge.",
+      "actual_result": "Two payment intents are created and ledger reflects double debit.",
+      "environment": "Firefox 133 / macOS 15",
+      "screenshot_metadata": {
+        "filename": "double_charge_ledger.png",
+        "mime_type": "image/png",
+        "size_kb": 284,
+        "width": 1440,
+        "height": 900,
+        "caption": "Duplicate transaction IDs in billing ledger"
+      },
+      "age_hours": 3,
+      "triaged_after_hours": 0.4,
+      "reopen_count": 0
+    },
+    {
+      "title": "Waitlist seat count turns negative on concurrent drop",
+      "module": "Course Registration",
+      "severity": "High",
+      "priority": "P1",
+      "status": "Triaged",
+      "reporter_id": "usr-reporter-02",
+      "assignee_id": "usr-dev-01",
+      "steps_to_reproduce": "1. Select CS-401 with 1 seat remaining.\n2. Drop the course from two browser tabs simultaneously.",
+      "expected_result": "Available seats increment atomically without underflow.",
+      "actual_result": "Waitlist counter displays -1 and blocks next student enrollment.",
+      "environment": "Edge 131 / Windows 11",
+      "screenshot_metadata": {
+        "filename": "negative_waitlist_badge.png",
+        "mime_type": "image/png",
+        "size_kb": 198,
+        "width": 1280,
+        "height": 720,
+        "caption": "Course card showing -1 waitlisted"
+      },
+      "age_hours": 28,
+      "triaged_after_hours": 2.0,
+      "reopen_count": 0
+    },
+    {
+      "title": "Assignment PDF upload fails silently above 5 MB",
+      "module": "LMS & Assignments",
+      "severity": "High",
+      "priority": "P1",
+      "status": "Open",
+      "reporter_id": "usr-reporter-01",
+      "assignee_id": null,
+      "steps_to_reproduce": "1. Navigate to Algorithms Week 4 Assignment.\n2. Attach a 7.2 MB PDF report.\n3. Click Submit Assignment.",
+      "expected_result": "Clear validation message stating 10 MB limit or successful upload.",
+      "actual_result": "Spinner stops after 2 seconds with no error banner and submission stays Draft.",
+      "environment": "Safari 18 / macOS 15",
+      "screenshot_metadata": null,
+      "age_hours": 6,
+      "triaged_after_hours": null,
+      "reopen_count": 0
+    },
+    {
+      "title": "Midterm grade CSV export shifts GPA column by one cell",
+      "module": "Gradebook & Exams",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified Closed",
+      "reporter_id": "usr-reporter-02",
+      "assignee_id": "usr-dev-03",
+      "steps_to_reproduce": "1. Open Gradebook for MATH-202.\n2. Click 'Export CSV'.\n3. Open file in Excel or LibreOffice.",
+      "expected_result": "Each header aligns with its corresponding student score column.",
+      "actual_result": "Extra comma in student names with suffixes shifts GPA column right.",
+      "environment": "Chrome 131 / Ubuntu 24.04",
+      "screenshot_metadata": {
+        "filename": "csv_column_shift.png",
+        "mime_type": "image/png",
+        "size_kb": 156,
+        "width": 1366,
+        "height": 768,
+        "caption": "Misaligned GPA header in exported sheet"
+      },
+      "age_hours": 48,
+      "triaged_after_hours": 1.5,
+      "resolved_after_hours": 22.0,
+      "reopen_count": 0
+    },
+    {
+      "title": "Hostel room preference dropdown resets on validation error",
+      "module": "Hostel & Transport",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Reopened",
+      "reporter_id": "usr-reporter-01",
+      "assignee_id": "usr-dev-01",
+      "steps_to_reproduce": "1. Select Block B Single Room.\n2. Leave emergency contact phone blank.\n3. Click Save Preference.",
+      "expected_result": "Validation error highlights phone field while preserving Block B selection.",
+      "actual_result": "Form re-renders and resets room preference back to default Block A.",
+      "environment": "Mobile Chrome / Android 15",
+      "screenshot_metadata": null,
+      "age_hours": 36,
+      "triaged_after_hours": 3.0,
+      "reopen_count": 1
+    },
+    {
+      "title": "Library overdue badge overlaps pagination footer on 375px viewport",
+      "module": "Library Portal",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Open",
+      "reporter_id": "usr-reporter-02",
+      "assignee_id": null,
+      "steps_to_reproduce": "1. Resize browser to 375x812.\n2. Open My Borrowed Books.\n3. Scroll to bottom of list.",
+      "expected_result": "Overdue status pill stays inside card row with clean spacing.",
+      "actual_result": "Pill overflows card border and overlaps 'Next Page' button.",
+      "environment": "Mobile Safari / iOS 18",
+      "screenshot_metadata": {
+        "filename": "mobile_overflow_library.png",
+        "mime_type": "image/png",
+        "size_kb": 95,
+        "width": 375,
+        "height": 812,
+        "caption": "Responsive overlap at 375px width"
+      },
+      "age_hours": 18,
+      "triaged_after_hours": null,
+      "reopen_count": 0
+    }
+  ]
+}

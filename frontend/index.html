@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Portal Bug Tracking &amp; QA Triage System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Role Context Switcher -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">QA</div>
+        <div>
+          <h1>College Portal Bug Tracker</h1>
+          <p class="subtitle">Severity Triage &bull; Workflow State Guards &bull; SLA &amp; Defect Density</p>
+        </div>
+      </div>
+
+      <div class="actor-bar">
+        <label for="actorSelect" class="actor-label">Active Identity (RBAC)</label>
+        <select id="actorSelect" class="select-control"></select>
+        <span id="actorRoleBadge" class="role-badge">Loading...</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs & Quick Stats Strip -->
+    <nav class="nav-tabs" aria-label="Primary Views">
+      <div class="tab-group">
+        <button class="tab-btn active" data-tab="board">Triage Board</button>
+        <button class="tab-btn" data-tab="submit">Submit Defect</button>
+        <button class="tab-btn" data-tab="metrics">QA Metrics &amp; SLA</button>
+      </div>
+      <div class="quick-kpis" id="quickKpis">
+        <span class="kpi-pill">Total: <strong id="kpiQuickTotal">-</strong></span>
+        <span class="kpi-pill">Active: <strong id="kpiQuickActive">-</strong></span>
+        <span class="kpi-pill kpi-danger">SLA Breached: <strong id="kpiQuickBreached">-</strong></span>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: TRIAGE BOARD (KANBAN + TABLE) -->
+    <main id="tab-board" class="tab-panel active">
+      <section class="filter-bar card">
+        <div class="filter-controls">
+          <input
+            type="search"
+            id="filterSearch"
+            class="input-control"
+            placeholder="Search key, title, module, or behavior..."
+          />
+          <select id="filterSeverity" class="select-control">
+            <option value="">All Severities</option>
+          </select>
+          <select id="filterStatus" class="select-control">
+            <option value="">All Statuses</option>
+          </select>
+          <select id="filterModule" class="select-control">
+            <option value="">All Modules</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="filterBreachedOnly" />
+            <span>SLA Breached Only</span>
+          </label>
+          <button id="resetFiltersBtn" class="btn btn-secondary">Reset</button>
+        </div>
+
+        <div class="view-toggle" role="group" aria-label="Board View Mode">
+          <button id="viewKanbanBtn" class="btn btn-toggle active">Kanban</button>
+          <button id="viewTableBtn" class="btn btn-toggle">Table</button>
+        </div>
+      </section>
+
+      <!-- Kanban Container -->
+      <section id="kanbanBoard" class="kanban-grid" aria-label="Kanban Triage Board"></section>
+
+      <!-- Table Container -->
+      <section id="tableBoard" class="card table-wrap hidden" aria-label="Defect Table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Title &amp; Module</th>
+              <th>Severity</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assignee</th>
+              <th>SLA Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bugTableBody"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- TAB 2: SUBMIT DEFECT FORM -->
+    <main id="tab-submit" class="tab-panel">
+      <div class="submit-layout">
+        <section class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Report a College Portal Defect</h2>
+              <p class="muted">Tickets enter the workflow in <strong>Open</strong> status for QA Lead triage.</p>
+            </div>
+            <button type="button" id="fillSampleBugBtn" class="btn btn-secondary">Fill Sample Defect</button>
+          </div>
+
+          <form id="submitBugForm" class="defect-form">
+            <div class="form-row">
+              <div class="form-group span-2">
+                <label for="bugTitle">Defect Title *</label>
+                <input
+                  type="text"
+                  id="bugTitle"
+                  class="input-control"
+                  required
+                  minlength="5"
+                  maxlength="200"
+                  placeholder="e.g., Transcript download returns HTTP 500 for graduated students"
+                />
+              </div>
+            </div>
+
+            <div class="form-row cols-3">
+              <div class="form-group">
+                <label for="bugModule">Portal Module *</label>
+                <select id="bugModule" class="select-control" required></select>
+              </div>
+              <div class="form-group">
+                <label for="bugSeverity">Severity *</label>
+                <select id="bugSeverity" class="select-control" required></select>
+              </div>
+              <div class="form-group">
+                <label for="bugPriority">Priority</label>
+                <select id="bugPriority" class="select-control"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="bugEnvironment">Browser / Device Environment</label>
+                <input
+                  type="text"
+                  id="bugEnvironment"
+                  class="input-control"
+                  maxlength="120"
+                  placeholder="e.g., Chrome 131 / Windows 11"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="bugSteps">Steps to Reproduce *</label>
+                <textarea
+                  id="bugSteps"
+                  class="textarea-control"
+                  rows="4"
+                  required
+                  minlength="10"
+                  placeholder="1. Navigate to...&#10;2. Click...&#10;3. Observe..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="form-row cols-2">
+              <div class="form-group">
+                <label for="bugExpected">Expected Result *</label>
+                <textarea
+                  id="bugExpected"
+                  class="textarea-control"
+                  rows="3"
+                  required
+                  minlength="5"
+                  placeholder="Expected portal behavior..."
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label for="bugActual">Actual Result *</label>
+                <textarea
+                  id="bugActual"
+                  class="textarea-control"
+                  rows="3"
+                  required
+                  minlength="5"
+                  placeholder="Observed error, UI glitch, or HTTP status..."
+                ></textarea>
+              </div>
+            </div>
+
+            <fieldset class="screenshot-fieldset">
+              <legend>Screenshot Metadata (Optional)</legend>
+              <div class="form-row cols-3">
+                <div class="form-group">
+                  <label for="shotFilename">Filename</label>
+                  <input type="text" id="shotFilename" class="input-control" placeholder="error_capture.png" />
+                </div>
+                <div class="form-group">
+                  <label for="shotMime">MIME Type</label>
+                  <select id="shotMime" class="select-control">
+                    <option value="image/png">image/png</option>
+                    <option value="image/jpeg">image/jpeg</option>
+                    <option value="image/webp">image/webp</option>
+                    <option value="image/gif">image/gif</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="shotSizeKb">Size (KB)</label>
+                  <input type="number" id="shotSizeKb" class="input-control" min="1" max="20480" placeholder="240" />
+                </div>
+              </div>
+              <div class="form-row cols-3">
+                <div class="form-group">
+                  <label for="shotWidth">Width (px)</label>
+                  <input type="number" id="shotWidth" class="input-control" min="100" max="10000" placeholder="1440" />
+                </div>
+                <div class="form-group">
+                  <label for="shotHeight">Height (px)</label>
+                  <input type="number" id="shotHeight" class="input-control" min="100" max="10000" placeholder="900" />
+                </div>
+                <div class="form-group">
+                  <label for="shotCaption">Caption</label>
+                  <input type="text" id="shotCaption" class="input-control" maxlength="240" placeholder="Console 500 error trace" />
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Submit Defect Ticket</button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="card policy-card">
+          <h3>Severity SLA &amp; Workflow Rules</h3>
+          <p class="muted">All submitted defects are subject to SLA timers and strict state-machine guards.</p>
+          <ul id="slaGuideList" class="policy-list"></ul>
+          <hr class="divider" />
+          <h4>State Machine Transitions</h4>
+          <ul class="policy-list small">
+            <li><strong>Open &rarr; Triaged</strong>: QA Lead only</li>
+            <li><strong>Triaged &rarr; In Progress</strong>: Developer / QA Lead</li>
+            <li><strong>In Progress &rarr; Ready for QA</strong>: Developer / QA Lead</li>
+            <li><strong>Ready for QA &rarr; Verified Closed</strong>: QA Lead only (blocks non-QA close)</li>
+            <li><strong>Ready for QA / Closed &rarr; Reopened</strong>: QA Lead (or Reporter on Closed)</li>
+          </ul>
+        </aside>
+      </div>
+    </main>
+
+    <!-- TAB 3: QA METRICS & SLA DASHBOARD -->
+    <main id="tab-metrics" class="tab-panel">
+      <div class="metrics-header">
+        <div>
+          <h2>QA Quality, SLA &amp; Defect-Density Dashboard</h2>
+          <p class="muted">Real-time telemetry computed from SQLite defect history and module KLOC baselines.</p>
+        </div>
+        <button id="refreshMetricsBtn" class="btn btn-secondary">Refresh Metrics</button>
+      </div>
+
+      <section class="kpi-grid" id="metricsKpiGrid"></section>
+
+      <section class="charts-grid">
+        <div class="card">
+          <h3>Severity Distribution</h3>
+          <div id="severityChart" class="bar-chart"></div>
+        </div>
+        <div class="card">
+          <h3>Workflow Pipeline Breakdown</h3>
+          <div id="statusChart" class="bar-chart"></div>
+        </div>
+      </section>
+
+      <section class="card table-wrap">
+        <div class="card-header">
+          <div>
+            <h3>Module Defect Density &amp; SLA Exposure</h3>
+            <p class="muted">Defect density = Total defects / KLOC; Weighted score = 4&times;Critical + 3&times;High + 2&times;Medium + 1&times;Low.</p>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Portal Module</th>
+              <th>Size (KLOC)</th>
+              <th>Total Bugs</th>
+              <th>Active</th>
+              <th>Critical</th>
+              <th>Weighted Score</th>
+              <th>Density / KLOC</th>
+              <th>SLA Breaches</th>
+            </tr>
+          </thead>
+          <tbody id="densityTableBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- DEFECT DETAIL & WORKFLOW MODAL -->
+  <div id="bugModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <div class="modal-meta-top">
+            <span id="modalBugKey" class="bug-key-pill">BUG-1001</span>
+            <span id="modalStatusBadge" class="status-badge">Open</span>
+            <span id="modalSeverityBadge" class="severity-badge">Critical</span>
+            <span id="modalSlaBadge" class="sla-badge">Within SLA</span>
+          </div>
+          <h2 id="modalTitle">Defect Title</h2>
+        </div>
+        <button id="closeModalBtn" class="btn-icon" aria-label="Close defect details">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-main">
+          <div class="detail-grid">
+            <div><span class="detail-label">Module</span><strong id="modalModule">-</strong></div>
+            <div><span class="detail-label">Priority</span><strong id="modalPriority">-</strong></div>
+            <div><span class="detail-label">Reporter</span><strong id="modalReporter">-</strong></div>
+            <div><span class="detail-label">Assignee</span><strong id="modalAssignee">Unassigned</strong></div>
+            <div><span class="detail-label">Environment</span><strong id="modalEnvironment">-</strong></div>
+            <div><span class="detail-label">Reopen Count</span><strong id="modalReopenCount">0</strong></div>
+          </div>
+
+          <div class="detail-section">
+            <h4>Steps to Reproduce</h4>
+            <pre id="modalSteps" class="code-block"></pre>
+          </div>
+
+          <div class="detail-cols">
+            <div class="detail-section">
+              <h4>Expected Result</h4>
+              <p id="modalExpected" class="detail-text"></p>
+            </div>
+            <div class="detail-section">
+              <h4>Actual Result</h4>
+              <p id="modalActual" class="detail-text"></p>
+            </div>
+          </div>
+
+          <div id="modalScreenshotBox" class="detail-section hidden">
+            <h4>Screenshot Evidence Metadata</h4>
+            <div id="modalScreenshotContent" class="screenshot-card"></div>
+          </div>
+
+          <div class="detail-section">
+            <h4>Discussion Comments (<span id="modalCommentCount">0</span>)</h4>
+            <div id="modalCommentsList" class="comments-list"></div>
+            <form id="commentForm" class="comment-form">
+              <input
+                type="text"
+                id="commentInput"
+                class="input-control"
+                required
+                minlength="2"
+                placeholder="Add QA verification note, root cause, or reproduction update..."
+              />
+              <button type="submit" class="btn btn-secondary">Post</button>
+            </form>
+          </div>
+        </div>
+
+        <aside class="modal-sidebar">
+          <div class="side-box">
+            <h4>Workflow State Machine</h4>
+            <p class="muted small">Transitions guarded by current role (<strong id="modalActorRole">-</strong>).</p>
+            <input type="text" id="transitionNote" class="input-control" placeholder="Optional transition note..." />
+            <div id="transitionButtons" class="transition-buttons"></div>
+          </div>
+
+          <div id="triagePanel" class="side-box hidden">
+            <h4>QA Lead Triage &amp; Routing</h4>
+            <div class="form-group">
+              <label for="triageSeverity">Validate Severity</label>
+              <select id="triageSeverity" class="select-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="triagePriority">Priority</label>
+              <select id="triagePriority" class="select-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="triageAssignee">Assignee (blank = auto-route)</label>
+              <select id="triageAssignee" class="select-control"></select>
+            </div>
+            <button type="button" id="submitTriageBtn" class="btn btn-primary full-width">Triage &amp; Route</button>
+          </div>
+
+          <div id="assignPanel" class="side-box">
+            <h4>Assignee Routing</h4>
+            <select id="reassignSelect" class="select-control"></select>
+            <div class="btn-row">
+              <button type="button" id="manualAssignBtn" class="btn btn-secondary">Assign</button>
+              <button type="button" id="autoRouteBtn" class="btn btn-secondary">Auto-Route</button>
+            </div>
+          </div>
+
+          <div class="side-box">
+            <h4>Audit Trail</h4>
+            <ul id="modalAuditList" class="audit-list"></ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: college-portal-bug-tracker
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: BUG_TRACKER_DB_PATH
+        value: /tmp/bug_tracker.db
+      - key: SEED_DEMO_DATA
+        value: "true"
